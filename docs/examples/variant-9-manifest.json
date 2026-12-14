@@ -1,0 +1,42 @@
+{
+  "job": "c88fdf2b8411467293f7e3ebd7f89f9b",
+  "template": "kinetic",
+  "template_version": "ffmpeg-1",
+  "language": "ru",
+  "preview": false,
+  "scenes": [
+    {
+      "text": "Чистый верстак за минуту",
+      "seconds": 6
+    },
+    {
+      "text": "Крепление остаётся на месте",
+      "seconds": 6
+    },
+    {
+      "text": "Откройте спецификацию",
+      "seconds": 6
+    }
+  ],
+  "asset_refs": [
+    {
+      "sha256": "eca389e74e77111a71b6e6ea92d06cf988c3d01291a1ea53cc28434d71bf0413",
+      "license": "Project-generated geometry; CC0"
+    }
+  ],
+  "qc": {
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration": 18.0,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "bytes": 1599039,
+    "duration_delta": 0.0,
+    "black_seconds": [],
+    "max_volume_db": -46.7,
+    "passed": true
+  },
+  "render_seconds": 4.987,
+  "external_api_cost": 0
+}

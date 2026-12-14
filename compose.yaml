@@ -1,0 +1,21 @@
+services:
+  studio:
+    build: .
+    ports:
+      - 127.0.0.1:8000:8000
+    environment:
+      MEDIA_AUTH_TOKEN: ${MEDIA_AUTH_TOKEN:-}
+    volumes:
+      - output:/var/lib/mediafactory
+    mem_limit: 2g
+    cpus: 3.0
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+volumes:
+  output:

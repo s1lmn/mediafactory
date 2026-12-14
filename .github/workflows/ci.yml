@@ -1,0 +1,28 @@
+name: Local Media Pipeline
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q mediafactory scripts && node --check web/app.js
+      - run: python -m unittest discover -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.57.0 && npx playwright install --with-deps chromium
+      - name: Chromium user flow
+        run: |
+          export MEDIA_ROOT="$(mktemp -d)"
+          python -m uvicorn mediafactory.api:app --host 127.0.0.1 --port 8188 &
+          trap 'kill $!' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8188/ >/dev/null && break; sleep .3; done
+          node scripts/browser-smoke.mjs
+      - run: docker build -t mediafactory-ci .

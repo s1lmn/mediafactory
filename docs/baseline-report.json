@@ -1,0 +1,27 @@
+{
+  "summary": "Direct, individually authored timeline baseline; no measured human editing time, not an economy claim.",
+  "peak_child_rss_kib": 146452,
+  "items": [
+    {
+      "profile": "showcase",
+      "script_setup_seconds": 0.0004,
+      "render_seconds": 2.519,
+      "bytes": 336065,
+      "duration": 18.0
+    },
+    {
+      "profile": "explainer",
+      "script_setup_seconds": 0.0003,
+      "render_seconds": 1.945,
+      "bytes": 342364,
+      "duration": 18.0
+    },
+    {
+      "profile": "kinetic",
+      "script_setup_seconds": 0.0003,
+      "render_seconds": 1.562,
+      "bytes": 318281,
+      "duration": 18.0
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "job": "922ba62058a741b0b1e554f2853cc26a",
+  "template": "explainer",
+  "template_version": "ffmpeg-1",
+  "language": "ru",
+  "preview": false,
+  "scenes": [
+    {
+      "text": "Три уровня освещения",
+      "seconds": 6
+    },
+    {
+      "text": "Свет остаётся мягким",
+      "seconds": 6
+    },
+    {
+      "text": "Сравните варианты",
+      "seconds": 6
+    }
+  ],
+  "asset_refs": [
+    {
+      "sha256": "eca389e74e77111a71b6e6ea92d06cf988c3d01291a1ea53cc28434d71bf0413",
+      "license": "Project-generated geometry; CC0"
+    }
+  ],
+  "qc": {
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration": 18.0,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "bytes": 2592792,
+    "duration_delta": 0.0,
+    "black_seconds": [],
+    "max_volume_db": -46.7,
+    "passed": true
+  },
+  "render_seconds": 5.108,
+  "external_api_cost": 0
+}
