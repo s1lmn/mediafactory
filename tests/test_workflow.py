@@ -47,6 +47,9 @@ class Workflow(unittest.TestCase):
         z=zipfile.ZipFile(io.BytesIO(self.client.get(base+'/download').content))
         self.assertEqual(set(z.namelist()),{'video.mp4','captions.srt','captions.vtt','thumb.jpg','manifest.json'})
         self.assertIn('Исправлено',z.read('captions.srt').decode())
+        import json,hashlib
+        m=json.loads(z.read('manifest.json'));self.assertEqual(m['caption_revision'],2)
+        self.assertEqual(m['subtitle_hashes']['srt'],hashlib.sha256(z.read('captions.srt')).hexdigest())
     def test_03_inputs_and_cross_origin(self):
         p=self.payload();p['configs'][0]['template']='unknown'
         self.assertEqual(self.client.post('/scripts/validate',json=p).status_code,422)
@@ -75,7 +78,18 @@ class Workflow(unittest.TestCase):
         j=self.wait(r.json()['jobs'][0]);self.assertEqual(j['status'],'ready',j)
         self.assertEqual(j['qc']['audio_codec'],'aac')
         self.assertTrue(j['qc']['passed'])
-    def test_06_restart_and_recovery(self):
+    def test_06_locked_browser_can_sign_in(self):
+        from unittest.mock import patch
+        import secrets
+        operator_token=secrets.token_urlsafe()
+        with patch.dict('os.environ',{'MEDIA_AUTH_TOKEN':operator_token}):
+            self.assertEqual(self.client.get('/static/app.js').status_code,200)
+            self.assertEqual(self.client.get('/assets').status_code,401)
+            self.assertEqual(self.client.post('/auth',data={'token':'invalid input'}).status_code,401)
+            self.assertEqual(self.client.post('/auth',data={'token':operator_token}).status_code,200)
+            self.assertEqual(self.client.get('/assets').status_code,200)
+        self.client.cookies.clear()
+    def test_07_restart_and_recovery(self):
         import uuid,json
         id=uuid.uuid4().hex;cfg=self.payload()['configs'][0]|dict(color='172b36',aspect='9:16',preview=True,version='ffmpeg-1')
         with core.db() as conn:conn.execute("INSERT INTO job(id,batch,campaign,config,status) VALUES (?,?,?,?,'rendering')",(id,'test','test',json.dumps(cfg)))

@@ -1,5 +1,5 @@
 from pathlib import Path
-import csv, io, json, os, tempfile, zipfile, secrets
+import csv, hashlib, io, json, os, tempfile, zipfile, secrets
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import FileResponse
@@ -24,7 +24,7 @@ async def local_guard(req: Request,call_next):
     if host not in {'localhost','127.0.0.1','testserver'}:
         return JSONResponse({'detail':'This profile requires a loopback host.'},403)
     token=os.environ.get('MEDIA_AUTH_TOKEN')
-    if token and not secrets.compare_digest(req.cookies.get('media_token',''),token) and req.url.path not in ('/','/auth','/static/style.css'):
+    if token and not secrets.compare_digest(req.cookies.get('media_token',''),token) and req.url.path not in ('/','/auth','/static/style.css','/static/app.js'):
         return JSONResponse({'detail':'Sign in with local operator token.'},401)
     if req.method not in ('GET','HEAD','OPTIONS'):
         origin=req.headers.get('origin')
@@ -164,6 +164,10 @@ def edit_captions(id:str,data:Captions):
     (f/'captions.srt').write_text(data.captions,encoding='utf8')
     vtt='WEBVTT\n\n'+re.sub(r'(?<=\d),(?=\d{3}(?: |\n|$))','.',data.captions)
     (f/'captions.vtt').write_text(vtt,encoding='utf8')
+    manifest=f/'manifest.json'; spec=json.loads(manifest.read_text())
+    spec['caption_revision']=int(spec.get('caption_revision',1))+1
+    spec['subtitle_hashes']={ext:hashlib.sha256((f/('captions.'+ext)).read_bytes()).hexdigest() for ext in ('srt','vtt')}
+    manifest.write_text(json.dumps(spec,ensure_ascii=False,indent=2))
     c.change(id,{'review':'pending'})
     return c.lookup('job',id)
 

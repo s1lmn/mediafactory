@@ -221,7 +221,8 @@ def render(id):
         qc=dict(width=v['width'],height=v['height'],fps=v.get('avg_frame_rate'),duration=actual,video_codec=v['codec_name'],audio_codec=au['codec_name'],bytes=target.stat().st_size,
                 duration_delta=round(abs(t-actual),3),black_seconds=black,max_volume_db=float(clip[1]) if clip else None,
                 passed=v['width']==w and v['height']==h and abs(actual-t)<=.2 and not black and (not clip or float(clip[1])<-.1))
-        manifest={'job':id,'template':cfg['template'],'template_version':cfg['version'],'language':cfg['lang'],'preview':cfg['preview'],'scenes':cfg['scenes'],'asset_refs':[dict(sha256=a['sha256'],license=a['license']) for a in [asset,audio,music,logo] if a],'qc':qc,'render_seconds':round(time.monotonic()-start,3),'external_api_cost':0}
+        manifest={'job':id,'template':cfg['template'],'template_version':cfg['version'],'language':cfg['lang'],'preview':cfg['preview'],'scenes':cfg['scenes'],'asset_refs':[dict(sha256=a['sha256'],license=a['license']) for a in [asset,audio,music,logo] if a],'qc':qc,'render_seconds':round(time.monotonic()-start,3),'external_api_cost':0,'caption_revision':1,
+                  'subtitle_hashes':{ext:hashlib.sha256((f/('captions.'+ext)).read_bytes()).hexdigest() for ext in ('srt','vtt')}}
         (f/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
         if not change(id,dict(status='ready',seconds=manifest['render_seconds'],qc=json.dumps(qc),progress=100), 'rendering'):
             shutil.rmtree(f,ignore_errors=True)
