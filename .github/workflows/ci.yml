@@ -25,4 +25,20 @@ jobs:
           trap 'kill $!' EXIT
           for i in {1..30}; do curl -fs http://127.0.0.1:8188/ >/dev/null && break; sleep .3; done
           node scripts/browser-smoke.mjs
-      - run: docker build -t mediafactory-ci .
+      - name: Boot the documented loopback demo
+        run: |
+          trap 'docker compose down -v' EXIT
+          docker compose config -q
+          docker compose up -d --build
+          ready=0
+          for i in {1..45}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:8188/campaigns |
+               python -c 'import json,sys; v=json.load(sys.stdin); assert isinstance(v,list) and not v' 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != 1 ]; then docker compose logs --no-color; exit 1; fi
+          curl -fsS --max-time 5 http://127.0.0.1:8188/ |
+            python -c 'import sys; assert "<html" in sys.stdin.read().lower()'
