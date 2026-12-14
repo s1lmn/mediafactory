@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 paths=Path('docs')
 font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-slides=[('01-campaign.png','01 / Set the campaign and video format',10,0),('02-storyboard.png','02 / Edit three scenes and validate the script',12,420),('03-review.png','03 / Preview and check dimensions, audio and duration',12,1180),('05-batch-contact-sheet.jpg','04 / Check twelve rendered variants before release',13,0)]
+slides=[('01-campaign.png','01 / Set the campaign and video format',10,0),('02-storyboard.png','02 / Edit scenes and validate the script',12,420),('03-review.png','03 / Preview and check dimensions, audio and duration',12,140),('05-batch-contact-sheet.jpg','04 / Check twelve rendered variants before release',13,0)]
 def run(xs):
  subprocess.run(['ffmpeg','-nostdin','-v','error',*xs],check=True)
 with tempfile.TemporaryDirectory() as tmp:

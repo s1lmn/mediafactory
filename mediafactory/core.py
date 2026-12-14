@@ -2,6 +2,7 @@
 import json, os, sqlite3, subprocess, time, uuid, threading, re, hashlib, shutil, signal
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+from . import handoff
 
 ROOT=Path(os.environ.get("MEDIA_ROOT","var/mediafactory")).resolve()
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -28,6 +29,10 @@ def init():
         CREATE TABLE IF NOT EXISTS stats(id INTEGER PRIMARY KEY,data TEXT NOT NULL);
         """)
         if 'progress' not in {row['name'] for row in c.execute('PRAGMA table_info(job)')}:c.execute('ALTER TABLE job ADD COLUMN progress INTEGER NOT NULL DEFAULT 0')
+        if 'seal' not in {row['name'] for row in c.execute('PRAGMA table_info(job)')}:
+            c.execute('ALTER TABLE job ADD COLUMN seal TEXT')
+            # An old approval has no record of the approved file contents.
+            c.execute("UPDATE job SET review='pending' WHERE review='approved'")
         c.execute("UPDATE job SET status='failed',error='Worker interrupted; retry this job' WHERE status IN ('queued','rendering')")
 
 def put(table,data):
@@ -117,7 +122,7 @@ def clock(t,separator=','):
     return f'{t//3600:02}:{(t//60)%60:02}:{t%60:02}{separator}000'
 
 def change(id,fields,expected=None):
-    assert set(fields)<= {'status','seconds','attempt','error','review','qc','progress'}
+    assert set(fields)<= {'status','seconds','attempt','error','review','qc','progress','seal'}
     params=list(fields.values())+[id]
     sql="UPDATE job SET "+",".join(k+"=?" for k in fields)+" WHERE id=?"
     if expected is not None:sql+=" AND status=?";params.append(expected)
@@ -128,6 +133,7 @@ def enqueue(campaign, configs,preview=False):
     valid=[validate(x) for x in configs]
     batch=uuid.uuid4().hex; ids=[]
     with db() as c:
+        c.execute("BEGIN IMMEDIATE")
         active=c.execute("SELECT COUNT(*) FROM job WHERE status IN ('queued','rendering')").fetchone()[0]
         if active+len(valid)>24:raise ValueError("Queue limit reached")
         for p in valid:
@@ -144,7 +150,12 @@ def cancel(id):
 def retry(id):
     j=lookup('job',id)
     if j['attempt']>=3:raise ValueError("Retry limit reached")
-    if not change(id,dict(status='queued',attempt=j['attempt']+1,error=None,progress=0),'failed'):raise ValueError("Only failed jobs can retry")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        active=c.execute("SELECT COUNT(*) FROM job WHERE status IN ('queued','rendering')").fetchone()[0]
+        if active>=24:raise ValueError("Queue limit reached")
+        updated=c.execute("UPDATE job SET status='queued',attempt=attempt+1,error=NULL,progress=0 WHERE id=? AND status='failed' AND attempt<3",(id,))
+        if updated.rowcount!=1:raise ValueError("Only failed jobs can retry")
     POOL.submit(render,id)
 
 def process(cmd,id,timeout=90):
@@ -200,13 +211,16 @@ def render(id):
             t+=n
             change(id,{'progress':int(7+68*(i+1)/len(cfg['scenes']))},'rendering')
         concat=f/'concat.txt';concat.write_text(''.join(f"file scene-{i}.mp4\n" for i in range(len(files))))
-        source=lambda a:['-stream_loop','-1','-i',str(ROOT/('asset-'+a['key']))]
+        # A short voice-over should end, not repeat at every cut. Only music loops.
+        def source(a, *, loop=False):
+            return (['-stream_loop','-1'] if loop else [])+['-i',str(ROOT/('asset-'+a['key']))]
         audio_map='1:a'
         if audio and music:
-            audio_args=[*source(audio),*source(music),'-filter_complex_threads','1','-filter_complex',
-              '[1:a]aformat=channel_layouts=stereo,asplit=2[voice][side];[2:a]aformat=channel_layouts=stereo,volume=0.25[bg];[bg][side]sidechaincompress=threshold=0.03:ratio=8:attack=12:release=250[duck];[voice][duck]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-16:LRA=11:TP=-1.5[out]']
+            audio_args=[*source(audio),*source(music,loop=True),'-filter_complex_threads','1','-filter_complex',
+              f'[1:a]aformat=channel_layouts=stereo,apad=whole_dur={t},atrim=duration={t},asplit=2[voice][side];[2:a]aformat=channel_layouts=stereo,volume=0.25,atrim=duration={t}[bg];[bg][side]sidechaincompress=threshold=0.03:ratio=8:attack=12:release=250[duck];[voice][duck]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-16:LRA=11:TP=-1.5[out]']
             audio_map='[out]'
-        elif audio or music: audio_args=[*source(audio or music),'-af','loudnorm=I=-16:LRA=11:TP=-1.5']
+        elif audio: audio_args=[*source(audio),'-af',f'atrim=duration={t},loudnorm=I=-16:LRA=11:TP=-1.5,apad=whole_dur={t}']
+        elif music: audio_args=[*source(music,loop=True),'-af',f'atrim=duration={t},loudnorm=I=-16:LRA=11:TP=-1.5']
         else:audio_args=['-f','lavfi','-i','sine=frequency=198:sample_rate=48000','-af','volume=0.035']
         tmp=f/'working.mp4'; target=f/'video.mp4'
         process(['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(concat),*audio_args,'-map','0:v','-map',audio_map,'-c:v','copy','-c:a','aac','-t',str(t),'-movflags','+faststart','-y',str(tmp)],id)
@@ -223,8 +237,9 @@ def render(id):
                 passed=v['width']==w and v['height']==h and abs(actual-t)<=.2 and not black and (not clip or float(clip[1])<-.1))
         manifest={'job':id,'template':cfg['template'],'template_version':cfg['version'],'language':cfg['lang'],'preview':cfg['preview'],'scenes':cfg['scenes'],'asset_refs':[dict(sha256=a['sha256'],license=a['license']) for a in [asset,audio,music,logo] if a],'qc':qc,'render_seconds':round(time.monotonic()-start,3),'external_api_cost':0,'caption_revision':1,
                   'subtitle_hashes':{ext:hashlib.sha256((f/('captions.'+ext)).read_bytes()).hexdigest() for ext in ('srt','vtt')}}
-        (f/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
-        if not change(id,dict(status='ready',seconds=manifest['render_seconds'],qc=json.dumps(qc),progress=100), 'rendering'):
+        manifest['file_sha256']=handoff.file_hashes(f)
+        seal=handoff.save_manifest(f,manifest)
+        if not change(id,dict(status='ready',seconds=manifest['render_seconds'],qc=json.dumps(qc),progress=100,seal=seal), 'rendering'):
             shutil.rmtree(f,ignore_errors=True)
     except Exception as e:
         shutil.rmtree(f,ignore_errors=True)

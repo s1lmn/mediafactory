@@ -24,3 +24,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(max-width:520px){.workspace-title p,.brand-detail{display:none}nav{gap:.6rem;font-size:.83rem}main{width:calc(100% - 20px)}section{padding:.72rem}}
 
 .brand-detail{color:#e0a8bf}.workspace-title p{color:#e7a18b}#jobs li span{color:#f5ebdc}
+.scene-tools{display:flex;align-items:center;gap:.8rem;margin:.5rem 0}
+.scene-tools h3{margin:0;font-size:1rem}
+.scene-tools button{margin-left:auto;width:auto}
+#timing,.hint,#editor-status{font-size:.875rem;color:var(--muted)}
+#editor-status:empty{display:none}
+#rows>div{display:grid;grid-template-columns:minmax(0,1fr) 5rem auto;gap:.6rem;margin-bottom:.45rem}
+#rows input{min-width:0}
+.batch-tools{display:grid;grid-template-columns:1.75fr 1fr;gap:1rem;align-items:end;border-top:1px solid var(--edge);margin-top:.25rem;padding-top:.85rem}
+button:disabled,button:disabled:hover{opacity:.52;cursor:not-allowed}
+@media(max-width:600px){.batch-tools{grid-template-columns:1fr;gap:.3rem}.scene-tools{gap:.35rem}#rows>div{grid-template-columns:minmax(0,1fr) 4rem auto;gap:.35rem}#rows input[type=text]{grid-column:1/-1}#rows input[type=number]{grid-column:2}#rows>div::before{content:"Секунд";color:var(--muted);font-size:.8rem;grid-row:2;align-self:center}}

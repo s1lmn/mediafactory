@@ -2,7 +2,7 @@ services:
   studio:
     build: .
     ports:
-      - 127.0.0.1:8000:8000
+      - 127.0.0.1:8188:8000
     environment:
       MEDIA_AUTH_TOKEN: ${MEDIA_AUTH_TOKEN:-}
     volumes:

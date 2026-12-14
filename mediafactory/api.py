@@ -1,11 +1,13 @@
 from pathlib import Path
-import csv, hashlib, io, json, os, tempfile, zipfile, secrets
+import csv, hashlib, io, json, os, tempfile, secrets
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
+from starlette.background import BackgroundTask
+from . import handoff
 from . import core as c
 
 @asynccontextmanager
@@ -138,17 +140,38 @@ def retry(id:str):
     c.retry(id)
     return c.lookup('job',id)
 
-class Review(BaseModel):
+class Revision(BaseModel):
+    # Older local scripts may omit this. The UI always sends the version it showed.
+    expected_seal: str | None=Field(default=None,pattern=r"^[a-f0-9]{64}$")
+
+class Review(Revision):
     approved: bool
 
-class Captions(BaseModel):
+class Captions(Revision):
     captions: str=Field(min_length=5,max_length=8192)
+
+def review_state(id,data):
+    job=c.lookup('job',id)
+    if job['status']!='ready':raise HTTPException(409)
+    if data.expected_seal is not None and data.expected_seal != job['seal']:
+        raise HTTPException(409,'Версия уже изменилась. Откройте ролик заново.')
+    return job
+
+def verify_delivery(job, output=None):
+    try:
+        return handoff.check(c.folder(job['id']),job['seal'],output)
+    except (OSError,ValueError,KeyError) as exc:
+        c.change(job['id'],{'review':'pending'},'ready')
+        raise HTTPException(409,'Файлы расходятся с манифестом или созданы до контроля версий. Нужен новый рендер.') from exc
 
 @app.post('/artifacts/{id}/captions')
 def edit_captions(id:str,data:Captions):
+    with handoff.lock(id):
+        return save_captions(id,data)
+
+def save_captions(id,data):
     import re
-    j=c.lookup('job',id)
-    if j['status']!='ready':raise HTTPException(409)
+    j=review_state(id,data)
     stamp=r'\d{2}:\d{2}:\d{2},\d{3}'
     blocks=data.captions.strip().split('\n\n')
     stamp_max=sum(p['seconds'] for p in j['config']['scenes'])
@@ -161,22 +184,33 @@ def edit_captions(id:str,data:Captions):
             raise ValueError('Invalid SRT block, range or caption length')
         prev=secs(timeline[2])
     f=c.folder(id)
-    (f/'captions.srt').write_text(data.captions,encoding='utf8')
-    vtt='WEBVTT\n\n'+re.sub(r'(?<=\d),(?=\d{3}(?: |\n|$))','.',data.captions)
-    (f/'captions.vtt').write_text(vtt,encoding='utf8')
-    manifest=f/'manifest.json'; spec=json.loads(manifest.read_text())
-    spec['caption_revision']=int(spec.get('caption_revision',1))+1
-    spec['subtitle_hashes']={ext:hashlib.sha256((f/('captions.'+ext)).read_bytes()).hexdigest() for ext in ('srt','vtt')}
-    manifest.write_text(json.dumps(spec,ensure_ascii=False,indent=2))
-    c.change(id,{'review':'pending'})
+    spec=verify_delivery(j)
+    # Revoke first: even an interrupted edit must never leave the old approval live.
+    c.change(id,{'review':'pending'},'ready')
+    handoff.write(f/'captions.srt',data.captions.encode('utf8'))
+    vtt='WEBVTT\n\n'+'\n\n'.join(
+        '\n'.join([lines[0],lines[1].replace(',','.'),*lines[2:]])
+        for lines in (block.splitlines() for block in blocks)
+    )+'\n'
+    handoff.write(f/'captions.vtt',vtt.encode('utf8'))
+    spec['caption_revision']+=1
+    for ext in ('srt','vtt'):
+        name='captions.'+ext
+        digest=hashlib.sha256((f/name).read_bytes()).hexdigest()
+        spec['file_sha256'][name]=spec['subtitle_hashes'][ext]=digest
+    c.change(id,{'seal':handoff.save_manifest(f,spec)},'ready')
     return c.lookup('job',id)
 
 @app.post('/artifacts/{id}/approve')
 def approve(id:str,data:Review):
-    j=c.lookup('job',id)
-    if j['status']!='ready' or (data.approved and (not j['qc']['passed'] or j['config']['preview'])):raise HTTPException(409,'Approve only a QC-passing full export.')
-    c.change(id,{'review':'approved' if data.approved else 'rejected'},'ready')
-    return c.lookup('job',id)
+    with handoff.lock(id):
+        j=review_state(id,data)
+        if data.approved:
+            if not j['qc']['passed'] or j['config']['preview']:
+                raise HTTPException(409,'Approve only a QC-passing full export.')
+            verify_delivery(j)
+        c.change(id,{'review':'approved' if data.approved else 'rejected'},'ready')
+        return c.lookup('job',id)
 
 @app.get('/artifacts/{id}/preview')
 def view(id:str):
@@ -196,14 +230,20 @@ def captions(id:str,format:str='vtt'):
 
 @app.get('/artifacts/{id}/download')
 def download(id:str):
-    j=c.lookup('job',id)
-    if j['status']!='ready' or j['review']!='approved':raise HTTPException(409,'Approve before export.')
-    f=c.folder(id)
-    with tempfile.NamedTemporaryFile(dir=f,suffix='.tmp',delete=False) as scratch:tmp=Path(scratch.name)
-    with zipfile.ZipFile(tmp,'w',zipfile.ZIP_STORED) as z:
-        for p in ('video.mp4','captions.srt','captions.vtt','thumb.jpg','manifest.json'):z.write(f/p,p)
-    tmp.replace(f/'bundle.zip')
-    return FileResponse(f/'bundle.zip',filename='mediafactory-'+id[:8]+'.zip')
+    with handoff.lock(id):
+        j=c.lookup('job',id)
+        if j['status']!='ready' or j['review']!='approved':
+            raise HTTPException(409,'Approve before export.')
+        f=c.folder(id)
+        with tempfile.NamedTemporaryFile(dir=f,suffix='.tmp',delete=False) as scratch:
+            tmp=Path(scratch.name)
+        try:
+            verify_delivery(j,tmp)
+            return FileResponse(tmp,media_type='application/zip',filename='mediafactory-'+id[:8]+'.zip',
+                                background=BackgroundTask(tmp.unlink,missing_ok=True))
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
 
 @app.post('/metrics/import')
 async def import_metrics(file:UploadFile=File(...)):

@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!requirements.txt
+!mediafactory/
+!mediafactory/*.py
+!web/
+!web/*.html
+!web/*.css
+!web/*.js

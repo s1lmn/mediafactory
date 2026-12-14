@@ -1,0 +1,57 @@
+{
+  "job": "e603e16fe3264bda90c7112ae0ea2231",
+  "template": "showcase",
+  "template_version": "ffmpeg-1",
+  "language": "ru",
+  "preview": false,
+  "scenes": [
+    {
+      "text": "Свет, который не мешает",
+      "seconds": 4
+    },
+    {
+      "text": "Наклон одним движением",
+      "seconds": 4
+    },
+    {
+      "text": "Посмотрите три режима",
+      "seconds": 4
+    }
+  ],
+  "asset_refs": [
+    {
+      "sha256": "f58ded29a07d01b27d43fe8bb0823c15f3c41b31bdbb9d6b66affaa828d5e023",
+      "license": "Project-generated artwork"
+    },
+    {
+      "sha256": "cfdeb72a871964e582a5d2d406f01d2bd6dbc43245acf4172259a63d2cee33bd",
+      "license": "Project-generated soundtrack"
+    }
+  ],
+  "qc": {
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration": 12.0,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "bytes": 3531451,
+    "duration_delta": 0.0,
+    "black_seconds": [],
+    "max_volume_db": -4.5,
+    "passed": true
+  },
+  "render_seconds": 3.798,
+  "external_api_cost": 0,
+  "caption_revision": 1,
+  "subtitle_hashes": {
+    "srt": "5f0d3cf2c40dc9d690e9cc4a103fc630291842e63b138f79df8366f9dc63132c",
+    "vtt": "abfbb89b6e17ab212c4626b79642a61d81edbbf2886802dfaad1732c13c6ee86"
+  },
+  "file_sha256": {
+    "video.mp4": "f7661dc12fc8894447879f3827b7e580bb2adb0e2b11ff218d601ac80f0c3ab4",
+    "captions.srt": "5f0d3cf2c40dc9d690e9cc4a103fc630291842e63b138f79df8366f9dc63132c",
+    "captions.vtt": "abfbb89b6e17ab212c4626b79642a61d81edbbf2886802dfaad1732c13c6ee86",
+    "thumb.jpg": "170d7d1efdebaeb7c028e394feceda06d3dc8bcd9b97f2412e170d74904f2dc2"
+  }
+}
