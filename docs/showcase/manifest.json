@@ -1,12 +1,12 @@
 {
-  "job": "e603e16fe3264bda90c7112ae0ea2231",
+  "job": "aee43d8000c24af3ba89b357193fa234",
   "template": "showcase",
   "template_version": "ffmpeg-1",
   "language": "ru",
   "preview": false,
   "scenes": [
     {
-      "text": "Свет, который не мешает",
+      "text": "Мягкий свет на столе",
       "seconds": 4
     },
     {
@@ -14,13 +14,13 @@
       "seconds": 4
     },
     {
-      "text": "Посмотрите три режима",
+      "text": "Посмотрите движение",
       "seconds": 4
     }
   ],
   "asset_refs": [
     {
-      "sha256": "f58ded29a07d01b27d43fe8bb0823c15f3c41b31bdbb9d6b66affaa828d5e023",
+      "sha256": "a43165f1524f8bcf51290ebabe8c8dbcee86469386a2e9da2decc8864f091e95",
       "license": "Project-generated artwork"
     },
     {
@@ -35,23 +35,23 @@
     "duration": 12.0,
     "video_codec": "h264",
     "audio_codec": "aac",
-    "bytes": 3531451,
+    "bytes": 2974723,
     "duration_delta": 0.0,
     "black_seconds": [],
     "max_volume_db": -4.5,
     "passed": true
   },
-  "render_seconds": 3.798,
+  "render_seconds": 4.118,
   "external_api_cost": 0,
   "caption_revision": 1,
   "subtitle_hashes": {
-    "srt": "5f0d3cf2c40dc9d690e9cc4a103fc630291842e63b138f79df8366f9dc63132c",
-    "vtt": "abfbb89b6e17ab212c4626b79642a61d81edbbf2886802dfaad1732c13c6ee86"
+    "srt": "70295a54725cdd7522f0fc7f30f815dc4d04b65bd4655445f29e2df380d8dc61",
+    "vtt": "dad912a56d5c066b5c7f94b454254ad6400859d02e76406a869e32401f89961c"
   },
   "file_sha256": {
-    "video.mp4": "f7661dc12fc8894447879f3827b7e580bb2adb0e2b11ff218d601ac80f0c3ab4",
-    "captions.srt": "5f0d3cf2c40dc9d690e9cc4a103fc630291842e63b138f79df8366f9dc63132c",
-    "captions.vtt": "abfbb89b6e17ab212c4626b79642a61d81edbbf2886802dfaad1732c13c6ee86",
-    "thumb.jpg": "170d7d1efdebaeb7c028e394feceda06d3dc8bcd9b97f2412e170d74904f2dc2"
+    "video.mp4": "d77d7b8124513c5395deafb3def18facb4aada65fedb4c0fecb0b3241a5c1c12",
+    "captions.srt": "70295a54725cdd7522f0fc7f30f815dc4d04b65bd4655445f29e2df380d8dc61",
+    "captions.vtt": "dad912a56d5c066b5c7f94b454254ad6400859d02e76406a869e32401f89961c",
+    "thumb.jpg": "bd573aa3d039553946d27c5d846de83cbccfd9a117fc7218d8be90cc040ffa7c"
   }
 }

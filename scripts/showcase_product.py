@@ -29,18 +29,21 @@ def make_source(directory):
         for k in range(40):
             y=(20*k+int(5*t))%H
             d.line((0,y,W,y),fill=metal,width=1)
-        bx=216+round((t-.5)*18); by=295; bulb=(bx+42,145)
+        bx=216; by=295
+        joint=(bx-14,214)
+        pivot=(0.45,0.28+t*.6,0.83)[chapter]
+        bulb=(joint[0]+round(85*math.sin(pivot)),joint[1]-round(85*math.cos(pivot)))
         d.rounded_rectangle((47,42,403,354),radius=18,fill=bg,outline=light,width=2)
         d.text((62,57),'NORTHLINE / 01',font=ImageFont.truetype(font,15),fill=light)
-        d.text((62,317),('01 / СВЕТ','02 / ШАРНИР','03 / СТОЛ')[chapter],font=ImageFont.truetype(font,13),fill=light)
+        d.text((62,317),('01 / МЯГКИЙ СВЕТ','02 / НАКЛОН','03 / ЯРКИЙ СВЕТ')[chapter],font=ImageFont.truetype(font,13),fill=light)
         d.ellipse((bx-76,by-11,bx+70,by+12),fill=metal,outline=light,width=2)
         d.line([(bx,by),(bx-14,214),bulb], fill=light,width=(10 if chapter!=1 else 14),joint='curve')
         d.ellipse((bx-22,206,bx-6,222),fill=metal,outline=light,width=2)
         d.polygon([(bulb[0]-34,bulb[1]-13),(bulb[0]+35,bulb[1]+4),(bulb[0]+23,bulb[1]+34),(bulb[0]-40,bulb[1]+18)],fill=metal,outline=light,width=3)
         if chapter!=1:
-            for k in range(3):
-                x=bulb[0]+k*18-14
-                d.line((x,bulb[1]+36,x+14+k*7,bulb[1]+74),fill=light,width=2)
+            for k in range(2 if chapter==0 else 5):
+                x=bulb[0]+k*13-27
+                d.line((x,bulb[1]+36,x+5+k*5,bulb[1]+74),fill=light,width=2)
         d.text((55,728),'Оригинальный макет · демопродукт',font=ImageFont.truetype(font,13),fill=light)
         proc.stdin.write(img.tobytes())
     proc.stdin.close()
@@ -64,9 +67,9 @@ def main():
         c.init()
         base=c.register(s,'Northline lamp / three views','Original procedural artwork','Project-generated artwork',True)
         music=c.register(a,'Northline lamp / bed','Original procedural soundtrack','Project-generated soundtrack',True)
-        campaign=c.put('campaign',{'name':'Northline / настольный свет','audience':'Домашняя студия','cta':'Посмотрите три режима','color':'362d2b','language':'ru','aspect':'9:16','duration':12})
+        campaign=c.put('campaign',{'name':'Northline / настольный свет','audience':'Домашняя студия','cta':'Посмотрите движение','color':'362d2b','language':'ru','aspect':'9:16','duration':12})
         config={'template':'showcase','lang':'ru','color':'362d2b','aspect':'9:16','asset_id':base['id'],'music_id':music['id'],
-                'scenes':[{'text':'Свет, который не мешает','seconds':4},{'text':'Наклон одним движением','seconds':4},{'text':'Посмотрите три режима','seconds':4}]}
+                'scenes':[{'text':'Мягкий свет на столе','seconds':4},{'text':'Наклон одним движением','seconds':4},{'text':'Посмотрите движение','seconds':4}]}
         job=c.enqueue(campaign['id'],[config])['jobs'][0]
         deadline=time.monotonic()+120
         while time.monotonic()<deadline:
