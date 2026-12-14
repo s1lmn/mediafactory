@@ -29,7 +29,7 @@ try{
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:375,height:812},isMobile:true,deviceScaleFactor:1});
  await mobile.goto(process.env.DEMO_URL||"http://127.0.0.1:8188/");
- await mobile.getByRole("heading",{name:"От брифа до MP4"}).waitFor();
+ await mobile.getByRole("heading",{name:"Кампании и рендер"}).waitFor();
  const fits=await mobile.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
  assert.equal(fits,true);
  await mobile.screenshot({path:out+"/04-mobile.png",fullPage:true});
