@@ -25,6 +25,8 @@ try{
  await desktop.waitForFunction(()=>document.querySelector("video")?.readyState>=2,{},{timeout:25000});
  assert.equal(await desktop.locator("video").evaluate(v=>v.videoWidth),360);
  await desktop.getByText("360×640").waitFor();
+ await desktop.locator("video").evaluate(v=>{v.currentTime=0.65;});
+ await desktop.waitForFunction(()=>{const v=document.querySelector("video");return v?.currentTime>=.64&&!v.seeking&&v.readyState>=2;});
  await desktop.screenshot({path:out+"/03-review.png",fullPage:true});
  assert.deepEqual(errors,[]);
  const mobile=await browser.newPage({viewport:{width:375,height:812},isMobile:true,deviceScaleFactor:1});

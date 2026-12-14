@@ -183,6 +183,11 @@ def view(id:str):
     if c.lookup('job',id)['status']!='ready':raise HTTPException(409)
     return FileResponse(c.folder(id)/'video.mp4',media_type='video/mp4')
 
+@app.get('/artifacts/{id}/thumbnail')
+def thumbnail(id:str):
+    if c.lookup('job',id)['status']!='ready':raise HTTPException(409)
+    return FileResponse(c.folder(id)/'thumb.jpg',media_type='image/jpeg')
+
 @app.get('/artifacts/{id}/captions')
 def captions(id:str,format:str='vtt'):
     if c.lookup('job',id)['status']!='ready':raise HTTPException(409)

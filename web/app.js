@@ -55,7 +55,7 @@ async function update(){
  const m=await op("/metrics");$("metrics").textContent="Готово: "+m.ready+" из "+m.jobs+" · Ошибок: "+m.failed+" · "+(m.bytes/1024/1024).toFixed(1)+" МБ · Внешние расходы: "+m.api_cost+" · Строк статистики: "+m.owned_publications.length;
 }
 async function review(j){
- const p=$("review");p.replaceChildren();text("h3","Результат "+j.id.slice(0,8),p);const vid=document.createElement("video");vid.controls=true;vid.src="/artifacts/"+j.id+"/preview";
+ const p=$("review");p.replaceChildren();text("h3","Результат "+j.id.slice(0,8),p);const vid=document.createElement("video");vid.controls=true;vid.src="/artifacts/"+j.id+"/preview";vid.poster="/artifacts/"+j.id+"/thumbnail";
  const track=document.createElement("track");track.kind="captions";track.label="Субтитры";track.srclang=j.config.lang;track.src="/artifacts/"+j.id+"/captions";vid.append(track);p.append(vid);
  text("p",j.qc.width+"×"+j.qc.height+" · "+j.qc.duration+" с · "+j.qc.video_codec+"/"+j.qc.audio_codec+" · "+(j.qc.passed?"QC пройден":"Проверьте QC"),p);
  const field=document.createElement("textarea");field.rows=5;field.setAttribute("aria-label","Редактор SRT");field.value=await fetch("/artifacts/"+j.id+"/captions?format=srt").then(r=>r.text());p.append(field);
