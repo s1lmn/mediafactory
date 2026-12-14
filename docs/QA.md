@@ -13,3 +13,5 @@
 | MF-A7 | Локальные FFmpeg/файлы, расходы внешних API — 0. Отдельный запуск Flite + PocketSphinx: дорожка 2,27 с; распознавание выдало «good morning that is that» для «Good morning. This is a test.», нужен ручной контроль. |
 
 Команды: `python -m unittest discover -v`, `node --check web/app.js`, `node scripts/browser-smoke.mjs` с локальным сервером и Chromium, `python -m scripts.demo_batch --out /tmp/demo-output`. В браузере: создание кампании, проверка сценария, рендер preview, декодирование видео 360×640, QC и мобильная ширина 375 px без переполнения. В API проверены полное согласование/выгрузка, отсутствие выгрузки без approve, редактирование SRT, ограничения файла, прав и источника запроса, импорт метрик.
+
+Допроверка v1.1: шестой автоматический сценарий свёл две одобренные аудиодорожки с ducking и подтвердил AAC/QC.

@@ -61,7 +61,21 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.client.post('/renders/batch',json=p).status_code,422)
         a=self.client.post('/metrics/import',files={'file':('stats.csv',b'platform,views\nowned,15\n')})
         self.assertEqual(a.json()['imported'],1)
-    def test_05_restart_and_recovery(self):
+    def test_05_ducking_two_approved_tracks(self):
+        import math,struct
+        pcm=b''.join(struct.pack('<h',round(2200*math.sin(i*6.28*240/8000))) for i in range(8000))
+        track_ids=[]
+        for title in ('voice.wav','bg.wav'):
+            b=io.BytesIO()
+            with wave.open(b,'wb') as f:f.setnchannels(1);f.setsampwidth(2);f.setframerate(8000);f.writeframes(pcm)
+            a=self.client.post('/assets',files={'file':(title,b.getvalue())},data={'source':'synthetic','rights':'CC0','approved':'true'});self.assertEqual(a.status_code,200,a.text)
+            track_ids.append(a.json()['id'])
+        p=self.payload();p['configs'][0].update(audio_id=track_ids[0],music_id=track_ids[1])
+        r=self.client.post('/previews',json=p)
+        j=self.wait(r.json()['jobs'][0]);self.assertEqual(j['status'],'ready',j)
+        self.assertEqual(j['qc']['audio_codec'],'aac')
+        self.assertTrue(j['qc']['passed'])
+    def test_06_restart_and_recovery(self):
         import uuid,json
         id=uuid.uuid4().hex;cfg=self.payload()['configs'][0]|dict(color='172b36',aspect='9:16',preview=True,version='ffmpeg-1')
         with core.db() as conn:conn.execute("INSERT INTO job(id,batch,campaign,config,status) VALUES (?,?,?,?,'rendering')",(id,'test','test',json.dumps(cfg)))

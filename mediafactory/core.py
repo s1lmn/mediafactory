@@ -52,7 +52,7 @@ def listing(table):
     return [lookup(table,i) for i in ids]
 
 def validate(config):
-    p={k:config[k] for k in ('template','lang','color','aspect','scenes','asset_id','audio_id','logo_id') if k in config}
+    p={k:config[k] for k in ('template','lang','color','aspect','scenes','asset_id','audio_id','music_id','logo_id') if k in config}
     if p.get('template') not in TEMPLATES:raise ValueError("Unknown template")
     if p.get('aspect','9:16') not in ('9:16','16:9','1:1'):raise ValueError("Unknown aspect")
     if p.get('lang') not in ('ru','en'):raise ValueError("Choose ru or en")
@@ -67,10 +67,10 @@ def validate(config):
     p['scenes']=[{'text':s['text'],'seconds':s['seconds']} for s in scenes]
     total=sum(s['seconds'] for s in scenes)
     if not 4<=total<=30:raise ValueError("Total duration is 4–30 seconds")
-    for k in ['asset_id','audio_id','logo_id']:
+    for k in ['asset_id','audio_id','music_id','logo_id']:
         if p.get(k):
             a=lookup('asset',p[k])
-            if k=='audio_id' and a['kind']!='audio':raise ValueError("Audio track required")
+            if k in ('audio_id','music_id') and a['kind']!='audio':raise ValueError("Audio track required")
             if k=='logo_id' and a['kind']!='image':raise ValueError("Logo image required")
             if k=='asset_id' and a['kind']=='audio':raise ValueError("Visual asset required")
             if not a['approved']:raise ValueError("Rights approval required")
@@ -172,6 +172,7 @@ def render(id):
         # Local asset paths come only from the validated registry.
         asset=lookup('asset',cfg['asset_id']) if cfg.get('asset_id') else None
         audio=lookup('asset',cfg['audio_id']) if cfg.get('audio_id') else None
+        music=lookup('asset',cfg['music_id']) if cfg.get('music_id') else None
         logo=lookup('asset',cfg['logo_id']) if cfg.get('logo_id') else None
         files=[];srt=[];vtt=['WEBVTT','']
         for i,s in enumerate(cfg['scenes']):
@@ -199,9 +200,16 @@ def render(id):
             t+=n
             change(id,{'progress':int(7+68*(i+1)/len(cfg['scenes']))},'rendering')
         concat=f/'concat.txt';concat.write_text(''.join(f"file scene-{i}.mp4\n" for i in range(len(files))))
-        audio_args=['-stream_loop','-1','-i',str(ROOT/('asset-'+audio['key'])),'-af','loudnorm=I=-16:LRA=11:TP=-1.5'] if audio else ['-f','lavfi','-i','sine=frequency=198:sample_rate=48000','-af','volume=0.035']
+        source=lambda a:['-stream_loop','-1','-i',str(ROOT/('asset-'+a['key']))]
+        audio_map='1:a'
+        if audio and music:
+            audio_args=[*source(audio),*source(music),'-filter_complex_threads','1','-filter_complex',
+              '[1:a]aformat=channel_layouts=stereo,asplit=2[voice][side];[2:a]aformat=channel_layouts=stereo,volume=0.25[bg];[bg][side]sidechaincompress=threshold=0.03:ratio=8:attack=12:release=250[duck];[voice][duck]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-16:LRA=11:TP=-1.5[out]']
+            audio_map='[out]'
+        elif audio or music: audio_args=[*source(audio or music),'-af','loudnorm=I=-16:LRA=11:TP=-1.5']
+        else:audio_args=['-f','lavfi','-i','sine=frequency=198:sample_rate=48000','-af','volume=0.035']
         tmp=f/'working.mp4'; target=f/'video.mp4'
-        process(['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(concat),*audio_args,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-t',str(t),'-movflags','+faststart','-y',str(tmp)],id)
+        process(['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(concat),*audio_args,'-map','0:v','-map',audio_map,'-c:v','copy','-c:a','aac','-t',str(t),'-movflags','+faststart','-y',str(tmp)],id)
         tmp.replace(target)
         (f/'captions.srt').write_text('\n'.join(srt),encoding='utf8');(f/'captions.vtt').write_text('\n'.join(vtt),encoding='utf8')
         run(['ffmpeg','-v','error','-ss','0.4','-threads','1','-i',str(target),'-frames:v','1','-vf','scale=360:-2','-y',str(f/'thumb.jpg')],15)
@@ -213,7 +221,7 @@ def render(id):
         qc=dict(width=v['width'],height=v['height'],fps=v.get('avg_frame_rate'),duration=actual,video_codec=v['codec_name'],audio_codec=au['codec_name'],bytes=target.stat().st_size,
                 duration_delta=round(abs(t-actual),3),black_seconds=black,max_volume_db=float(clip[1]) if clip else None,
                 passed=v['width']==w and v['height']==h and abs(actual-t)<=.2 and not black and (not clip or float(clip[1])<-.1))
-        manifest={'job':id,'template':cfg['template'],'template_version':cfg['version'],'language':cfg['lang'],'preview':cfg['preview'],'scenes':cfg['scenes'],'asset_refs':[dict(sha256=a['sha256'],license=a['license']) for a in [asset,audio,logo] if a],'qc':qc,'render_seconds':round(time.monotonic()-start,3),'external_api_cost':0}
+        manifest={'job':id,'template':cfg['template'],'template_version':cfg['version'],'language':cfg['lang'],'preview':cfg['preview'],'scenes':cfg['scenes'],'asset_refs':[dict(sha256=a['sha256'],license=a['license']) for a in [asset,audio,music,logo] if a],'qc':qc,'render_seconds':round(time.monotonic()-start,3),'external_api_cost':0}
         (f/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
         if not change(id,dict(status='ready',seconds=manifest['render_seconds'],qc=json.dumps(qc),progress=100), 'rendering'):
             shutil.rmtree(f,ignore_errors=True)

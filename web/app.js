@@ -10,7 +10,7 @@ const op=async (url, body, isform=false)=>{
 const option=(select,value,label)=>{const e=text("option",label,select);e.value=value;};
 async function init(){
   const [campaigns,assets]=await Promise.all([op("/campaigns"),op("/assets")]);
-  for(const [id,list,empty] of [["current",campaigns,"Создайте кампанию"],["visual",assets.filter(a=>a.kind!=="audio"&&a.approved),"Синтетическая анимация"],["audio",assets.filter(a=>a.kind==="audio"&&a.approved),"Тон для демо"],["logo",assets.filter(a=>a.kind==="image"&&a.approved),"Без логотипа"]]){
+  for(const [id,list,empty] of [["current",campaigns,"Создайте кампанию"],["visual",assets.filter(a=>a.kind!=="audio"&&a.approved),"Синтетическая анимация"],["audio",assets.filter(a=>a.kind==="audio"&&a.approved),"Тон для демо"],["logo",assets.filter(a=>a.kind==="image"&&a.approved),"Без логотипа"],["music",assets.filter(a=>a.kind==="audio"&&a.approved),"Без фона"]]){
     const s=$(id),before=s.value;s.replaceChildren();if(id!=="current"||!list.length)option(s,"",empty);
     list.forEach(a=>option(s,a.id,a.name));if([...s.options].some(o=>o.value===before))s.value=before;
   }

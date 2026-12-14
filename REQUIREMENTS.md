@@ -5,7 +5,7 @@
 | MF-02 | Проверка, FFprobe, SHA256, лицензия, ограничение размера и превью | /assets, test_03/04 |
 | MF-03 | JSON сцен, валидация, редактирование и snapshot | /scripts/validate, browser smoke |
 | MF-04 | Showcase, Explainer, Kinetic | Отчёт серии, docs/05, sample outputs |
-| MF-05 | Пользовательская дорожка, нормализация, SRT/VTT, локальная озвучка/STT при установленном профиле | tests плюс docs/QA и ограничения |
+| MF-05 | Озвучка и фон с ducking, нормализация, SRT/VTT, локальная озвучка/STT при установленном профиле | tests плюс docs/QA и ограничения |
 | MF-06 | Уменьшенный render с теми же сценами и длительностью | test_01 и видео в браузере |
 | MF-07 | Batch до 12, очередь, отмена, повтор только failed | tests, batch-report, очередь |
 | MF-08 | FFprobe и blackdetect/volumedetect, визуальный просмотр | test_02, QA, контактный лист |
