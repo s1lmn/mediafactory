@@ -63,7 +63,10 @@ def file_hashes(folder: Path, archive: zipfile.ZipFile | None = None) -> dict[st
 
 def check(folder: Path, seal: str | None, output: Path | None = None) -> dict:
     """Hash the exact chunks sent into a private, request-specific ZIP."""
-    payload = (folder / "manifest.json").read_bytes()
+    manifest_path = folder / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file() or manifest_path.stat().st_size > 65536:
+        raise ValueError("Invalid manifest")
+    payload = manifest_path.read_bytes()
     if not seal or hashlib.sha256(payload).hexdigest() != seal:
         raise ValueError("Unbound or changed manifest")
     manifest = json.loads(payload)

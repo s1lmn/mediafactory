@@ -1,3 +1,4 @@
+import { testShowcase } from "./demo-smoke.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 const modules=process.env.PLAYWRIGHT_MODULES;
@@ -107,4 +108,5 @@ try{
  assert.equal(fits,true);
  await mobile.screenshot({path:out+"/04-mobile.png",fullPage:true});
  console.log("PASS browser: custom storyboard, duplicates blocked, preview playback/QC, approval, SRT edit, blocked download, reapproval and ZIP, 12 distinct campaign renders, 375px");
+ await testShowcase(browser);
 }finally{await browser.close();}

@@ -17,6 +17,6 @@
 <label>Дополнительные вступления<textarea id="hooks" rows="3" placeholder="До трёх новых первых фраз, каждая с новой строки"></textarea></label>
 <div><p class="hint" id="batch-note">Первую сцену и каждую новую фразу оформим в трёх стилях. Остальные сцены не меняются.</p><button type="submit" value="batch" aria-describedby="batch-note" id="batch">Собрать 3 варианта</button></div>
 </div><p id="editor-status" class="wide" aria-live="polite"></p></form></section>
-<section id="queue"><h2>Очередь рендера</h2><p>Два параллельных рендера. Экспорт только после проверки.</p><ul id="jobs"></ul><div id="review"></div></section>
+<section id="queue"><h2>Очередь рендера</h2><p>Два параллельных рендера. Экспорт только после проверки.</p><p id="offline" role="alert" hidden>Не удалось обновить очередь. Показываем последнее состояние.</p><ul id="jobs"></ul><p id="queue-status"></p><div id="review"></div></section>
 <section id="analytics"><h2>Статистика</h2><p id="metrics"></p><form id="uploadStats"><label>Ручная статистика CSV (platform,views)<input type="file" name="file" accept=".csv" required></label><button>Импортировать</button></form></section>
 </main></body></html>

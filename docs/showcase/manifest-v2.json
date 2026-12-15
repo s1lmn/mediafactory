@@ -1,0 +1,57 @@
+{
+  "job": "1342d2fe3a374920a6e678b2332588cd",
+  "template": "showcase",
+  "template_version": "ffmpeg-2",
+  "language": "ru",
+  "preview": false,
+  "scenes": [
+    {
+      "text": "Мягкий свет на столе",
+      "seconds": 4
+    },
+    {
+      "text": "Наклон одним движением",
+      "seconds": 4
+    },
+    {
+      "text": "Посмотрите движение",
+      "seconds": 4
+    }
+  ],
+  "asset_refs": [
+    {
+      "sha256": "a43165f1524f8bcf51290ebabe8c8dbcee86469386a2e9da2decc8864f091e95",
+      "license": "Project-generated artwork"
+    },
+    {
+      "sha256": "cfdeb72a871964e582a5d2d406f01d2bd6dbc43245acf4172259a63d2cee33bd",
+      "license": "Project-generated soundtrack"
+    }
+  ],
+  "qc": {
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration": 12.0,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "bytes": 3026767,
+    "duration_delta": 0.0,
+    "black_seconds": [],
+    "max_volume_db": -4.5,
+    "passed": true
+  },
+  "render_seconds": 3.579,
+  "external_api_cost": 0,
+  "caption_revision": 1,
+  "subtitle_hashes": {
+    "srt": "70295a54725cdd7522f0fc7f30f815dc4d04b65bd4655445f29e2df380d8dc61",
+    "vtt": "9cc90429ba962d8d89a3cf99a9b88e96fb967d0da7f32d4bf788d6e24c597e12"
+  },
+  "file_sha256": {
+    "video.mp4": "ea7489cc7c0ed65b18639bea960d2b72fded190be1d9884d82526bbf6eec3abd",
+    "captions.srt": "70295a54725cdd7522f0fc7f30f815dc4d04b65bd4655445f29e2df380d8dc61",
+    "captions.vtt": "9cc90429ba962d8d89a3cf99a9b88e96fb967d0da7f32d4bf788d6e24c597e12",
+    "thumb.jpg": "5b248c566811267ceb0a4bbbd8fbc9f108a5bcd2cdd434c2749d70664bd5b614"
+  }
+}

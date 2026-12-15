@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>MediaFactory / Настольный свет</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="wrap top">
+    <div class="brand">
+      <svg width="37" height="31" viewBox="0 0 37 31" aria-hidden="true">
+        <path fill="#ba4327" d="M1 4h8l6 23H7zM12 4h8l6 23h-8zM23 4h8l6 23h-8z"/>
+      </svg>MediaFactory
+    </div>
+    <p class="topnote" data-i="local"></p>
+    <button id="reset" type="button" data-i="reset"></button>
+    <button id="lang" type="button">EN</button>
+  </header>
+  <noscript>Для редактора включите JavaScript. / Enable JavaScript for editing.</noscript>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <p class="mono kicker" data-i="project"></p>
+        <h1 data-i="title"></h1>
+      </div>
+      <p class="lede" data-i="intro"></p>
+    </div>
+    <div class="desk">
+      <section class="theatre" aria-labelledby="sample">
+        <div class="ruler">
+          <h2 class="mono" id="sample" data-i="preview"></h2>
+          <span class="mono">9:16 / 30 FPS</span>
+        </div>
+        <video id="video" muted controls playsinline preload="auto" poster="poster.jpg" src="lamp.mp4" disablepictureinpicture disableremoteplayback>
+          <track kind="captions" id="cc-ru" label="Русский" srclang="ru">
+          <track kind="captions" id="cc-en" label="English" srclang="en">
+        </video>
+        <p id="no-video" data-i="noVideo" hidden></p>
+        <div class="caption">
+          <span class="mono" id="playhead">00:00</span>
+          <span id="line"></span>
+        </div>
+        <progress id="progress" max="12" value="0"></progress>
+      </section>
+      <section class="sheet" aria-labelledby="trackname">
+        <div class="row heading-row">
+          <h2 id="trackname" data-i="track"></h2>
+          <div class="languages" role="group" id="tracks">
+            <button type="button" id="track-ru" data-track="ru">RU</button>
+            <button type="button" id="track-en" data-track="en">EN</button>
+          </div>
+        </div>
+        <p class="help" id="help" data-i="help"></p>
+        <ol id="cues"></ol>
+        <div class="row variation">
+          <button type="button" id="alternate"></button>
+          <span class="mono" id="version"></span>
+        </div>
+        <div class="review">
+          <p id="result" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="controls">
+            <button type="button" id="approve"></button>
+            <button type="button" id="download" data-i="download" disabled></button>
+          </div>
+        </div>
+        <p class="note" data-i="boundary"></p>
+      </section>
+    </div>
+    <footer>
+      <p><strong data-i="measured"></strong> <span data-i="evidence"></span></p>
+      <p data-i="foot"></p>
+    </footer>
+  </main>
+</body>
+</html>

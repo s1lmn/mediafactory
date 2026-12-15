@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
-from . import handoff
+from . import handoff, captions as subtitle_tracks
 from . import core as c
 
 @asynccontextmanager
@@ -26,7 +26,7 @@ async def local_guard(req: Request,call_next):
     if host not in {'localhost','127.0.0.1','testserver'}:
         return JSONResponse({'detail':'This profile requires a loopback host.'},403)
     token=os.environ.get('MEDIA_AUTH_TOKEN')
-    if token and not secrets.compare_digest(req.cookies.get('media_token',''),token) and req.url.path not in ('/','/auth','/static/style.css','/static/app.js'):
+    if token and not secrets.compare_digest(req.cookies.get('media_token','').encode(),token.encode()) and req.url.path not in ('/','/auth','/static/style.css','/static/app.js'):
         return JSONResponse({'detail':'Sign in with local operator token.'},401)
     if req.method not in ('GET','HEAD','OPTIONS'):
         origin=req.headers.get('origin')
@@ -57,8 +57,10 @@ def home():return FileResponse(web/'index.html')
 def auth(token: str=Form(...)):
     from fastapi.responses import RedirectResponse
     required=os.environ.get('MEDIA_AUTH_TOKEN')
-    if required and not secrets.compare_digest(token,required):raise HTTPException(401)
-    resp=RedirectResponse('/',303);resp.set_cookie('media_token',token,httponly=True,samesite='strict',max_age=3600)
+    if required and not secrets.compare_digest(token.encode(),required.encode()):raise HTTPException(401)
+    resp=RedirectResponse('/',303)
+    if required:
+        resp.set_cookie('media_token',token,httponly=True,samesite='strict',max_age=3600)
     return resp
 
 class Campaign(BaseModel):
@@ -86,7 +88,11 @@ def campaigns():return c.listing('campaign')
 @app.post('/campaigns')
 def create_campaign(data:Campaign):
     if data.font!='DejaVu Sans Bold':raise ValueError('Use the bundled licensed font')
-    if data.logo_id and c.lookup('asset',data.logo_id)['kind']!='image':raise ValueError('Logo must be an image')
+    if any(not value.strip() for value in (data.name,data.audience,data.cta)):
+        raise ValueError('Заполните название, аудиторию и призыв.')
+    if data.logo_id:
+        logo=c.lookup('asset',data.logo_id)
+        if logo['kind']!='image' or not logo['approved']:raise ValueError('Выберите логотип с подтверждёнными правами.')
     return c.put('campaign',data.model_dump())
 
 @app.get('/assets')
@@ -170,28 +176,14 @@ def edit_captions(id:str,data:Captions):
         return save_captions(id,data)
 
 def save_captions(id,data):
-    import re
     j=review_state(id,data)
-    stamp=r'\d{2}:\d{2}:\d{2},\d{3}'
-    blocks=data.captions.strip().split('\n\n')
-    stamp_max=sum(p['seconds'] for p in j['config']['scenes'])
-    def secs(t):
-        h,m,s=re.split('[:,]',t)[:3];return 3600*int(h)+60*int(m)+int(s)+int(t[-3:])/1000
-    prev=0
-    for block in blocks:
-        lines=block.splitlines(); timeline=re.fullmatch(f'({stamp}) --> ({stamp})',lines[1] if len(lines)>2 else '')
-        if not (timeline and lines[0].isdigit() and 0<=prev<=secs(timeline[1])<secs(timeline[2])<=stamp_max and len(''.join(lines[2:]))<=100):
-            raise ValueError('Invalid SRT block, range or caption length')
-        prev=secs(timeline[2])
+    duration=sum(p['seconds'] for p in j['config']['scenes'])
+    srt,vtt=subtitle_tracks.tracks(data.captions,duration)
     f=c.folder(id)
     spec=verify_delivery(j)
     # Revoke first: even an interrupted edit must never leave the old approval live.
     c.change(id,{'review':'pending'},'ready')
-    handoff.write(f/'captions.srt',data.captions.encode('utf8'))
-    vtt='WEBVTT\n\n'+'\n\n'.join(
-        '\n'.join([lines[0],lines[1].replace(',','.'),*lines[2:]])
-        for lines in (block.splitlines() for block in blocks)
-    )+'\n'
+    handoff.write(f/'captions.srt',srt.encode('utf8'))
     handoff.write(f/'captions.vtt',vtt.encode('utf8'))
     spec['caption_revision']+=1
     for ext in ('srt','vtt'):
@@ -229,9 +221,11 @@ def captions(id:str,format:str='vtt'):
     return FileResponse(c.folder(id)/('captions.'+format),media_type='text/vtt' if format=='vtt' else 'text/plain')
 
 @app.get('/artifacts/{id}/download')
-def download(id:str):
+def download(id:str,expected_seal:str|None=None):
     with handoff.lock(id):
         j=c.lookup('job',id)
+        if expected_seal is not None and j['seal'] != expected_seal:
+            raise HTTPException(409,'Версия уже изменилась. Откройте ролик заново.')
         if j['status']!='ready' or j['review']!='approved':
             raise HTTPException(409,'Approve before export.')
         f=c.folder(id)
@@ -250,9 +244,13 @@ async def import_metrics(file:UploadFile=File(...)):
     blob=await file.read(65537)
     if len(blob)>65536:raise HTTPException(413)
     parsed=[]
-    for row in csv.DictReader(io.StringIO(blob.decode('utf-8-sig'))):
-        if len(parsed)>=500 or not row.get('platform') or not row.get('views','').isdecimal():raise ValueError('CSV columns: platform,views (nonnegative integer)')
+    data=csv.DictReader(io.StringIO(blob.decode('utf-8-sig')))
+    if data.fieldnames != ['platform','views']:
+        raise ValueError('CSV: нужны колонки platform,views и хотя бы одна строка.')
+    for row in data:
+        if len(parsed)>=500 or None in row or not (row.get('platform') or '').strip() or not (row.get('views') or '').isdecimal() or len(row['views'])>15:raise ValueError('CSV columns: platform,views (nonnegative integer)')
         parsed.append({'platform':row['platform'][:40],'views':int(row['views'])})
+    if not parsed:raise ValueError('CSV: нет строк для импорта.')
     with c.db() as conn:
         conn.executemany("INSERT INTO stats(data) VALUES (?)",[(json.dumps(r),) for r in parsed])
     return {'imported':len(parsed)}

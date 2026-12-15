@@ -11,3 +11,5 @@
 | MF-08 | FFprobe и blackdetect/volumedetect, визуальный просмотр | test_02, QA, контактный лист |
 | MF-09 | Approve/reject, MP4/SRT/VTT/thumbnail/manifest ZIP | test_02, test_08–09, handoff.py |
 | MF-10 | Время, стоимость API (0 у локального профиля), результат, байты, CSV | /metrics, test_04 |
+
+Проверки 15.12: MF-02/06/08/09 — [контроль входов, область титров, смена статуса, привязка файлов](tests/test_quality.py); MF-07 — управляемая отмена до кодирования и повтор после восстановления исходника. [Демо без рендера](public-demo/) проверяется [отдельным сценарием](scripts/demo-smoke.mjs). [Ограничения испытаний](docs/QA.md).

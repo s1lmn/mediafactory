@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const status=(s)=>{$("status").textContent=s;$("editor-status").textContent=s;};
+const status=(s)=>{for(const id of ["status","editor-status","queue-status"])$(id).textContent=s;};
 const text=(tag,x,p)=>{const e=document.createElement(tag);e.textContent=x;p?.append(e);return e;};
 const formJSON=f=>Object.fromEntries(new FormData(f));
 const op=async (url, body, isform=false)=>{
@@ -17,7 +17,18 @@ async function init(){
   $("assetlist").replaceChildren();if(!assets.length)text("p","Нет загруженных файлов. Можно использовать синтетическую анимацию.",$("assetlist"));
   assets.forEach(a=>{const item=text("p",a.name+" · "+a.kind+" · "+a.license+" · "+(a.approved?"права отмечены":"не допущен"),$("assetlist"));if(a.kind!=="audio"){const img=document.createElement("img");img.src="/assets/"+a.id+"/thumb";img.alt="";item.prepend(img);}else if(a.approved){action("Распознать EN",item,async()=>{const d=await op("/assets/"+a.id+"/transcribe",{});status(d.text?"Распознано, проверь вручную: "+d.text:"Речь не распознана; доступен ручной SRT.");});}});
 }
-function bind(id,cb){$(id).addEventListener("submit",async ev=>{ev.preventDefault();try{await cb(ev); }catch(e){status(e.message);}});}
+function bind(id,cb){
+  const form=$(id);
+  form.addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    if(form.getAttribute("aria-busy")==="true")return;
+    form.setAttribute("aria-busy","true");
+    const buttons=[...form.querySelectorAll('button:not([type=button])')];
+    buttons.forEach(b=>b.disabled=true);
+    try{await cb(ev);}catch(e){status(e.message);}
+    finally{form.removeAttribute("aria-busy");buttons.forEach(b=>b.disabled=false);}
+  });
+}
 bind("campaign",async()=>{const d=formJSON($("campaign"));d.color=d.color.slice(1);d.duration=+d.duration;d.logo_id=d.logo_id||null;const made=await op("/campaigns",d);await init();$("current").value=made.id;status("Кампания создана.");});
 bind("voice",async()=>{await op("/assets/voice",formJSON($("voice")));await init();status("Англоязычная дорожка добавлена.");});
 bind("upload",async()=>{await op("/assets",new FormData($("upload")),true);await init();status("Файл добавлен.");});
@@ -61,7 +72,7 @@ bind("editor",async ev=>{
  const b=formJSON($("editor")), scenes=sceneRows();
  const campaigns=await op('/campaigns');const lang=campaigns.find(c=>c.id===campaign)?.language||'ru';
  const c={...b,scenes,lang};let arr=[c];
- const mode=ev.submitter.value;
+ const mode=ev.submitter?.value||"check";
  if(mode==="batch"){
    const openings=[scenes[0].text,...hooks()];
    if(openings.length>4 || openings.some(x=>x.length>72))throw Error("Добавьте до трёх вступлений по 72 знака.");
@@ -96,7 +107,9 @@ async function review(j){
  const track=document.createElement("track");track.kind="captions";track.label="Субтитры";track.srclang=j.config.lang;track.src="/artifacts/"+j.id+"/captions";vid.append(track);p.append(vid);
  text("p",j.qc.width+"×"+j.qc.height+" · "+j.qc.duration+" с · "+j.qc.video_codec+"/"+j.qc.audio_codec+" · "+(j.qc.passed?"QC пройден":"Проверьте QC"),p);
  text("p","SRT и VTT — отдельные дорожки. Чтобы изменить текст в самом кадре, исправьте сцену и соберите ролик заново.",p);
- const field=document.createElement("textarea");field.rows=5;field.setAttribute("aria-label","Редактор SRT");field.value=await fetch("/artifacts/"+j.id+"/captions?format=srt").then(r=>r.text());
+ const field=document.createElement("textarea");field.rows=5;field.setAttribute("aria-label","Редактор SRT");const response=await fetch("/artifacts/"+j.id+"/captions?format=srt",{cache:"no-store"});
+ if(!response.ok)throw Error("Не удалось загрузить SRT. Откройте ролик заново.");
+ field.value=await response.text();
  if(p.renderToken!==marker)return;
  p.append(field);
  const saved=field.value;
@@ -120,7 +133,14 @@ async function review(j){
      button.dataset.approval=String(approved);
    }
  }
- if(j.review==="approved"){text("p","Проверены файлы версии "+j.seal.slice(0,10),p);const a=text("a","Скачать ZIP",p);a.href="/artifacts/"+j.id+"/download";}
+ if(j.review==="approved"){text("p","Проверены файлы версии "+j.seal.slice(0,10),p);const a=text("a","Скачать ZIP",p);a.href="/artifacts/"+j.id+"/download?expected_seal="+encodeURIComponent(j.seal);}
 }
 init().then(()=>{status("Рабочая область готова.");return update();}).catch(e=>status(e.message));
-setInterval(()=>update().catch(()=>{}),1700);
+let polling=false;
+setInterval(async()=>{
+  if(polling||document.hidden)return;
+  polling=true;
+  try{await update();$("offline").hidden=true;}
+  catch{$("offline").hidden=false;}
+  finally{polling=false;}
+},1700);

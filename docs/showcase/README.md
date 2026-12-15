@@ -11,3 +11,5 @@
 ```bash
 PYTHONPATH=. python scripts/showcase_product.py --out ./showcase-out
 ```
+
+**Повторный прогон 15 декабря.** В [автономном редакторе](../../public-demo/) используется обновлённый [предпросмотр](../../public-demo/lamp.mp4). [Манифест ffmpeg-2](manifest-v2.json) описывает его полноразмерный исходник, а не повторно сжатый MP4. Файлы `preview.mp4` и `manifest.json` выше сохранены как предыдущий пример.
